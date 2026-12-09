@@ -8,5 +8,6 @@
 <body>
     <h1>Selamat Datang</h1>
     <p>Ini adalah halaman Laravel dekagus</p>
+    <p><a href="{{ route('jas.index') }}">Kelola Data Jas</a></p>
 </body>
 </html>
