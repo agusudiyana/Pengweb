@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\UsesPdoCrud;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use PDO;
 
@@ -15,10 +13,8 @@ use PDO;
  * @property string $no_hp
  * @property string|null $KTP
  */
-class Customer extends Model
+class Customer extends PdoModel
 {
-    use UsesPdoCrud;
-
     /** @var string */
     protected $table = 'tb_customer';
 

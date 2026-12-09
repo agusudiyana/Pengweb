@@ -1,18 +1,21 @@
 <?php
 
-namespace App\Models\Concerns;
+namespace App\Models;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use PDO;
+use stdClass;
 use Throwable;
 
 /**
- * Menyediakan koneksi PDO dan helper CRUD serta pagination yang dapat dipakai ulang oleh model.
+ * Model dasar yang menyediakan koneksi PDO serta operasi CRUD dan pagination yang dapat dipakai ulang.
+ *
+ * @phpstan-consistent-constructor
  */
-trait UsesPdoCrud
+abstract class PdoModel extends Model
 {
     /**
      * Ambil instance PDO aktif sesuai koneksi database yang dikonfigurasi pada model.
@@ -25,7 +28,7 @@ trait UsesPdoCrud
     /**
      * Cari satu data berdasarkan primary key menggunakan PDO.
      */
-    public static function findPdo(int $id): ?object
+    public static function findPdo(int $id): ?stdClass
     {
         $model = self::modelInstance();
         $table = self::quoteIdentifier($model->getTable());
@@ -39,13 +42,13 @@ trait UsesPdoCrud
 
         $row = $stmt->fetch(PDO::FETCH_OBJ);
 
-        return is_object($row) ? $row : null;
+        return $row instanceof stdClass ? $row : null;
     }
 
     /**
      * Ambil data per halaman beserta pencarian opsional pada kolom searchableColumns() menggunakan PDO.
      *
-     * @return array{items: list<object>, total: int, currentPage: int, totalPages: int}
+     * @return array{items: list<stdClass>, total: int, currentPage: int, totalPages: int}
      */
     public static function paginatePdo(string $search = '', int $page = 1, int $perPage = 10): array
     {
@@ -81,7 +84,10 @@ trait UsesPdoCrud
         $rows = $stmt->fetchAll(PDO::FETCH_OBJ);
 
         return [
-            'items' => array_values(array_filter($rows, is_object(...))),
+            'items' => array_values(array_filter(
+                $rows,
+                static fn (mixed $row): bool => $row instanceof stdClass
+            )),
             'total' => $total,
             'currentPage' => $currentPage,
             'totalPages' => $totalPages,
@@ -157,7 +163,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Override di model untuk menentukan kolom yang ikut dicari pada paginatePdo().
+     * Override di model turunan untuk menentukan kolom yang ikut dicari pada paginatePdo().
      *
      * @return list<string>
      */
@@ -225,7 +231,7 @@ trait UsesPdoCrud
         return [' WHERE '.implode(' OR ', $clauses), $bindings];
     }
 
-    private static function selectColumnList(Model $model): string
+    private static function selectColumnList(self $model): string
     {
         $fillable = $model->getFillable();
 
@@ -242,7 +248,7 @@ trait UsesPdoCrud
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private static function onlyFillable(Model $model, array $data): array
+    private static function onlyFillable(self $model, array $data): array
     {
         $fillable = $model->getFillable();
 
@@ -261,9 +267,9 @@ trait UsesPdoCrud
         return $filtered;
     }
 
-    private static function modelInstance(): Model
+    private static function modelInstance(): static
     {
-        return new self;
+        return new static;
     }
 
     private static function quoteIdentifier(string $identifier): string

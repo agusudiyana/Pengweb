@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\UsesPdoCrud;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use PDO;
 
@@ -19,10 +17,8 @@ use PDO;
  * @property float $Harga_sewa
  * @property int $Stok
  */
-class Jas extends Model
+class Jas extends PdoModel
 {
-    use UsesPdoCrud;
-
     protected $table = 'tb_jas';
 
     protected $primaryKey = 'id_jas';
