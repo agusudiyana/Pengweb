@@ -10,12 +10,12 @@ use PDO;
 use Throwable;
 
 /**
- * Provides reusable PDO connection and CRUD/pagination helpers for Eloquent models.
+ * Menyediakan koneksi PDO dan helper CRUD serta pagination yang dapat dipakai ulang oleh model.
  */
 trait UsesPdoCrud
 {
     /**
-     * Get the active PDO instance for this model's configured connection.
+     * Ambil instance PDO aktif sesuai koneksi database yang dikonfigurasi pada model.
      */
     public static function pdo(): PDO
     {
@@ -23,7 +23,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Find a single record by primary key via PDO.
+     * Cari satu data berdasarkan primary key menggunakan PDO.
      */
     public static function findPdo(int $id): ?object
     {
@@ -43,7 +43,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Paginate records with optional keyword search across searchableColumns() via PDO.
+     * Ambil data per halaman beserta pencarian opsional pada kolom searchableColumns() menggunakan PDO.
      *
      * @return array{items: list<object>, total: int, currentPage: int, totalPages: int}
      */
@@ -89,7 +89,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Insert a record using the model's fillable columns via PDO and return its ID.
+     * Simpan data baru menggunakan kolom $fillable model melalui PDO dan kembalikan ID-nya.
      *
      * @param  array<string, mixed>  $data
      */
@@ -114,7 +114,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Update a record by primary key using the model's fillable columns via PDO.
+     * Perbarui data berdasarkan primary key menggunakan kolom $fillable model melalui PDO.
      *
      * @param  array<string, mixed>  $data
      */
@@ -143,7 +143,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Delete a record by primary key via PDO.
+     * Hapus satu data berdasarkan primary key menggunakan PDO.
      */
     public static function deletePdo(int $id): bool
     {
@@ -157,7 +157,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Override in a model to declare columns included in paginatePdo() search.
+     * Override di model untuk menentukan kolom yang ikut dicari pada paginatePdo().
      *
      * @return list<string>
      */
@@ -167,7 +167,7 @@ trait UsesPdoCrud
     }
 
     /**
-     * Run a callback inside a PDO transaction when one is not already active.
+     * Jalankan callback di dalam transaksi PDO jika belum ada transaksi yang aktif.
      *
      * @template TReturn
      *

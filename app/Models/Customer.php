@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use PDO;
 
 /**
- * Eloquent and PDO-enabled model for the tb_customer table.
+ * Model Eloquent sekaligus PDO untuk tabel tb_customer.
  *
  * @property int $id_customer
  * @property string $nama_customer
@@ -36,7 +36,7 @@ class Customer extends Model
     ];
 
     /**
-     * Columns searched by paginatePdo().
+     * Daftar kolom yang dicari oleh paginatePdo().
      *
      * @return list<string>
      */
@@ -46,7 +46,7 @@ class Customer extends Model
     }
 
     /**
-     * Fetch orders belonging to the given customer via PDO.
+     * Ambil daftar order milik customer tertentu menggunakan PDO.
      *
      * @return list<object>
      */
@@ -67,7 +67,7 @@ class Customer extends Model
     }
 
     /**
-     * Delete a customer along with linked orders and return records in a PDO transaction.
+     * Hapus customer beserta data order dan pengembalian terkait dalam transaksi PDO.
      */
     public static function deleteWithOrders(int $customerId): void
     {
