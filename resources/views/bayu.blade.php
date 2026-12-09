@@ -48,6 +48,11 @@
             border-radius: 6px;
             margin-bottom: 16px;
             font-size: 14px;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .alert.is-hiding {
+            opacity: 0;
+            transform: translateY(-4px);
         }
         .alert-success {
             background: #ecfdf5;
@@ -370,11 +375,11 @@
         </div>
 
         @if (session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
+            <div class="alert alert-success" data-auto-dismiss="3000">{{ session('success') }}</div>
         @endif
 
         @if (session('error'))
-            <div class="alert alert-error">{{ session('error') }}</div>
+            <div class="alert alert-error" data-auto-dismiss="3000">{{ session('error') }}</div>
         @endif
 
         @if ($errors->any())
@@ -410,6 +415,8 @@
                             name="nama_customer"
                             value="{{ old('nama_customer', $editingCustomer?->nama_customer) }}"
                             maxlength="200"
+                            pattern="[A-Za-z\s]+"
+                            title="Nama customer hanya boleh berisi huruf dan spasi"
                             required
                             placeholder="Contoh: Budi Santoso"
                         >
@@ -423,18 +430,41 @@
                             name="no_hp"
                             value="{{ old('no_hp', $editingCustomer?->no_hp) }}"
                             maxlength="30"
+                            inputmode="numeric"
+                            pattern="[0-9]+"
+                            title="No. HP hanya boleh berisi angka"
                             required
                             placeholder="Contoh: 081234567890"
                         >
                     </div>
 
                     <div class="form-group">
-                        <label for="ktp_file">Foto KTP / Identitas (Opsional)</label>
+                        <label for="KTP">Nomor KTP (Opsional, Angka)</label>
+                        @php
+                            $editingNumericKtp = $editingCustomer && ctype_digit((string) ($editingCustomer->KTP ?? ''))
+                                ? $editingCustomer->KTP
+                                : null;
+                        @endphp
+                        <input
+                            type="text"
+                            id="KTP"
+                            name="KTP"
+                            value="{{ old('KTP', $editingNumericKtp) }}"
+                            maxlength="255"
+                            inputmode="numeric"
+                            pattern="[0-9]+"
+                            title="Nomor KTP hanya boleh berisi angka"
+                            placeholder="Contoh: 5171012345678901"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ktp_file">Foto KTP (Opsional, JPG/PNG/WEBP)</label>
                         <input
                             type="file"
                             id="ktp_file"
                             name="ktp_file"
-                            accept="image/*"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                         >
                         @if ($editingCustomer && $editingCustomer->KTP)
                             @php
@@ -620,5 +650,16 @@
         </div>
         @endif
     </div>
+
+    <script>
+        document.querySelectorAll('[data-auto-dismiss]').forEach((alert) => {
+            const delay = Number(alert.getAttribute('data-auto-dismiss')) || 3000;
+
+            setTimeout(() => {
+                alert.classList.add('is-hiding');
+                setTimeout(() => alert.remove(), 400);
+            }, delay);
+        });
+    </script>
 </body>
 </html>

@@ -187,6 +187,40 @@ test('can delete customer along with linked orders and returns', function () {
     $this->assertDatabaseMissing('tb_pengembalian', ['id_order' => $orderId]);
 });
 
+test('rejects numbers or symbols in customer name', function () {
+    $response = $this->from('/bayu')->post('/bayu', [
+        'nama_customer' => 'Budi 123',
+        'no_hp' => '081234567890',
+    ]);
+
+    $response->assertRedirect('/bayu');
+    $response->assertSessionHasErrors('nama_customer');
+});
+
+test('rejects letters in phone number and ktp number', function () {
+    $response = $this->from('/bayu')->post('/bayu', [
+        'nama_customer' => 'Budi Santoso',
+        'no_hp' => '0812abc',
+        'KTP' => 'KTP123abc',
+    ]);
+
+    $response->assertRedirect('/bayu');
+    $response->assertSessionHasErrors(['no_hp', 'KTP']);
+});
+
+test('rejects non-image files such as pdf for ktp photo upload', function () {
+    $pdf = UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf');
+
+    $response = $this->from('/bayu')->post('/bayu', [
+        'nama_customer' => 'Budi Santoso',
+        'no_hp' => '081234567890',
+        'ktp_file' => $pdf,
+    ]);
+
+    $response->assertRedirect('/bayu');
+    $response->assertSessionHasErrors('ktp_file');
+});
+
 test('returns 404 when customer does not exist', function () {
     $this->get('/bayu/999999')->assertNotFound();
     $this->get('/bayu/999999/edit')->assertNotFound();

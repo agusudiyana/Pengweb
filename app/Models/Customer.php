@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPdoCrud;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
+use PDO;
 
 /**
- * Eloquent model for the tb_customer table.
+ * Eloquent and PDO-enabled model for the tb_customer table.
  *
  * @property int $id_customer
  * @property string $nama_customer
@@ -14,6 +17,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Customer extends Model
 {
+    use UsesPdoCrud;
+
     /** @var string */
     protected $table = 'tb_customer';
 
@@ -29,4 +34,72 @@ class Customer extends Model
         'no_hp',
         'KTP',
     ];
+
+    /**
+     * Columns searched by paginatePdo().
+     *
+     * @return list<string>
+     */
+    protected static function searchableColumns(): array
+    {
+        return ['nama_customer', 'no_hp', 'KTP'];
+    }
+
+    /**
+     * Fetch orders belonging to the given customer via PDO.
+     *
+     * @return list<object>
+     */
+    public static function ordersFor(int $customerId): array
+    {
+        if (! Schema::hasTable('tb_order')) {
+            return [];
+        }
+
+        $stmt = static::pdo()->prepare(
+            'SELECT id_order, tanggal_sewa, tanggal_kembali, status, total_harga FROM tb_order WHERE id_customer = ? ORDER BY id_order DESC'
+        );
+        $stmt->execute([$customerId]);
+
+        $rows = $stmt->fetchAll(PDO::FETCH_OBJ);
+
+        return array_values(array_filter($rows, is_object(...)));
+    }
+
+    /**
+     * Delete a customer along with linked orders and return records in a PDO transaction.
+     */
+    public static function deleteWithOrders(int $customerId): void
+    {
+        static::runInPdoTransaction(static function (PDO $pdo) use ($customerId): void {
+            if (Schema::hasTable('tb_order')) {
+                $orderStmt = $pdo->prepare('SELECT id_order FROM tb_order WHERE id_customer = ?');
+                $orderStmt->execute([$customerId]);
+
+                $orderIds = array_values(array_map(
+                    static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0,
+                    $orderStmt->fetchAll(PDO::FETCH_COLUMN)
+                ));
+
+                if ($orderIds !== []) {
+                    $placeholders = implode(',', array_fill(0, count($orderIds), '?'));
+
+                    if (Schema::hasTable('tb_pengembalian')) {
+                        $pdo->prepare("DELETE FROM tb_pengembalian WHERE id_order IN ({$placeholders})")
+                            ->execute($orderIds);
+                    }
+
+                    if (Schema::hasTable('tb_detail_transaksi')) {
+                        $pdo->prepare("DELETE FROM tb_detail_transaksi WHERE id_order IN ({$placeholders})")
+                            ->execute($orderIds);
+                    }
+
+                    $pdo->prepare('DELETE FROM tb_order WHERE id_customer = ?')
+                        ->execute([$customerId]);
+                }
+            }
+
+            static::deletePdo($customerId);
+        });
+    }
 }
